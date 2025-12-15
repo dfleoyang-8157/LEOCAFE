@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>里歐咖啡館：從蛻變到平衡 | Leo's Café</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #fdfbf7; /* Creamy White */
+            color: #3e3232; /* Dark Coffee */
+        }
+        
+        .coffee-gradient {
+            background: linear-gradient(135deg, #4b3621 0%, #8b5a2b 100%);
+        }
+
+        .phase-btn.active {
+            background-color: #8b5a2b; /* Light Coffee */
+            color: white;
+            border-color: #8b5a2b;
+        }
+
+        /* Custom Scrollbar for inner content */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c7a17a; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a07855; 
+        }
+
+        /* Chart Container Utilities */
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+    </style>
+
+    <!-- Chosen Palette: Warm Coffee Tones -->
+    <!-- Primary: #4b3621 (Dark Roast), Secondary: #8b5a2b (Medium Roast/Maillard), Background: #fdfbf7 (Milk Foam) -->
+
+    <!-- Application Structure Plan: 
+         1. Hero Section: Introduction to Leo's Café story.
+         2. Interactive Master Roast Curve: The central navigation piece. Clicking phases on the chart updates the detailed content below.
+         3. Dynamic Content Panels:
+            - Drying Phase: Visual comparison of Latte (Masking) vs. Black (Essence).
+            - Maillard Phase: Data viz on Cost Savings & Timeline of Tools (Struggle).
+            - Development Phase: The SEL Matrix (Chemistry vs. Emotion) and a "Mindfulness" canvas simulation.
+         4. Conclusion: Summary of the philosophy.
+         Why: This mirrors the chronological and emotional journey of the roaster, turning abstract concepts (SEL) into tangible interactions linked to the physical roasting process.
+    -->
+
+    <!-- Visualization & Content Choices:
+         - Master Roast Curve (Line Chart): Visualizes the physical journey. Interaction: Click to filter content. Justification: The core artifact of the story is the "curve".
+         - Cost Comparison (Bar Chart): Visualizes the "Pressure" catalyst. Justification: Quantitative proof of why the change happened.
+         - Mindfulness Canvas: A pulsating circle simulating "RoR" focus. Justification: Translates the abstract "focus" concept into a visual experience.
+         - SEL Matrix: Interactive HTML grid. Justification: Best for text-heavy comparative analysis.
+         - NO SVG/Mermaid: All graphics via Canvas or CSS/HTML.
+    -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="coffee-gradient text-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold tracking-wide">☕ 里歐咖啡館 Leo's Café</h1>
+            <nav class="hidden md:flex space-x-6 text-sm font-medium">
+                <button onclick="scrollToSection('intro')" class="hover:text-amber-200 transition">緣起</button>
+                <button onclick="scrollToSection('roast-journey')" class="hover:text-amber-200 transition">烘焙旅程</button>
+                <button onclick="scrollToSection('sel-mindfulness')" class="hover:text-amber-200 transition">情緒學習</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Intro Section -->
+    <section id="intro" class="container mx-auto px-4 py-12 md:py-20 text-center max-w-4xl">
+        <h2 class="text-3xl md:text-5xl font-bold mb-6 text-amber-900">從拉花拿鐵到手烘黑金</h2>
+        <p class="text-lg md:text-xl text-gray-700 leading-relaxed mb-8">
+            這不僅是一杯咖啡的風味蛻變，更是一場關於<strong>覺察、失措與平衡</strong>的情緒學習之旅。<br>
+            當我們褪去奶泡的掩蓋，面對黑咖啡的本質，我們也同時學會了面對真實的自我。
+        </p>
+        <div class="flex justify-center gap-4">
+            <button onclick="scrollToSection('roast-journey')" class="bg-amber-800 hover:bg-amber-900 text-white font-bold py-3 px-8 rounded-full transition shadow-md transform hover:scale-105">
+                開始探索烘焙曲線
+            </button>
+        </div>
+    </section>
+
+    <!-- Main Interactive Dashboard -->
+    <main class="flex-grow container mx-auto px-4 pb-20 space-y-16">
+
+        <!-- Section 1: The Master Roast Curve (Navigation Hub) -->
+        <section id="roast-journey" class="bg-white rounded-2xl shadow-xl p-6 md:p-8 border border-amber-100">
+            <div class="mb-6">
+                <h3 class="text-2xl font-bold text-amber-900 mb-2">🔥 烘焙升溫曲線 (Roasting Curve)</h3>
+                <p class="text-gray-600">
+                    點擊下方圖表中的不同階段，探索里歐的咖啡與心路歷程。這條曲線不僅記錄溫度，也記錄了學習的掙扎與成長。
+                </p>
+            </div>
+
+            <!-- Chart Container -->
+            <div class="w-full h-[300px] md:h-[400px] chart-wrapper mb-8">
+                <div class="relative w-full h-full max-w-4xl mx-auto">
+                    <canvas id="roastCurveChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Phase Control Buttons (Alternative Navigation) -->
+            <div class="flex flex-wrap justify-center gap-4 mb-8">
+                <button onclick="updatePhase('drying')" id="btn-drying" class="phase-btn px-6 py-2 border-2 border-amber-200 rounded-lg font-bold text-amber-900 hover:bg-amber-50 transition">
+                    1. 脫水期 (Drying)
+                </button>
+                <button onclick="updatePhase('maillard')" id="btn-maillard" class="phase-btn px-6 py-2 border-2 border-amber-200 rounded-lg font-bold text-amber-900 hover:bg-amber-50 transition">
+                    2. 梅納反應 (Maillard)
+                </button>
+                <button onclick="updatePhase('development')" id="btn-development" class="phase-btn px-6 py-2 border-2 border-amber-200 rounded-lg font-bold text-amber-900 hover:bg-amber-50 transition">
+                    3. 發展期 (Development)
+                </button>
+            </div>
+
+            <!-- Dynamic Content Area -->
+            <div id="dynamic-content" class="bg-amber-50 rounded-xl p-6 md:p-10 transition-all duration-500 ease-in-out min-h-[400px]">
+                <!-- Content will be injected here via JS -->
+            </div>
+        </section>
+
+        <!-- Section 2: SEL & Mindfulness Deep Dive -->
+        <section id="sel-mindfulness" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <!-- Left Col: SEL Matrix -->
+            <div class="bg-white rounded-2xl shadow-xl p-6 border-l-8 border-amber-700">
+                <h3 class="text-2xl font-bold text-amber-900 mb-4">🧠 情緒學習對照表 (SEL Matrix)</h3>
+                <p class="text-sm text-gray-500 mb-6">將烘焙的物理化學變化，對應到教師的情緒管理歷程。請滑動或點擊項目查看詳情。</p>
+                
+                <div class="space-y-4">
+                    <div class="group p-4 border border-gray-200 rounded-lg hover:bg-amber-50 hover:border-amber-300 transition cursor-pointer">
+                        <div class="flex justify-between items-center mb-2">
+                            <h4 class="font-bold text-lg text-amber-800">脫水期 (Drying)</h4>
+                            <span class="text-xs bg-gray-200 px-2 py-1 rounded">20°C - 150°C</span>
+                        </div>
+                        <p class="text-gray-600 text-sm mb-2"><strong>物理：</strong> 排出水分，準備化學反應。</p>
+                        <div class="pl-4 border-l-2 border-amber-500">
+                            <p class="text-amber-700 font-medium text-sm">❤️ 情緒對應：壓力認知與清空</p>
+                            <p class="text-gray-500 text-xs mt-1">意識到壓力存在，暫時「放空」與「清零」舊有習慣，為改變做準備。</p>
+                        </div>
+                    </div>
+
+                    <div class="group p-4 border border-gray-200 rounded-lg hover:bg-amber-50 hover:border-amber-300 transition cursor-pointer">
+                        <div class="flex justify-between items-center mb-2">
+                            <h4 class="font-bold text-lg text-amber-800">梅納反應 (Maillard)</h4>
+                            <span class="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded">150°C - 一爆前</span>
+                        </div>
+                        <p class="text-gray-600 text-sm mb-2"><strong>化學：</strong> 產生複雜風味前驅物，最需專注。</p>
+                        <div class="pl-4 border-l-2 border-amber-500">
+                            <p class="text-amber-700 font-medium text-sm">❤️ 情緒對應：覺察與校準</p>
+                            <p class="text-gray-500 text-xs mt-1">壓力最複雜時，需精準覺察情緒升溫速率 (RoR)。挫折不是終點，是校準的數據。</p>
+                        </div>
+                    </div>
+
+                    <div class="group p-4 border border-gray-200 rounded-lg hover:bg-amber-50 hover:border-amber-300 transition cursor-pointer">
+                        <div class="flex justify-between items-center mb-2">
+                            <h4 class="font-bold text-lg text-amber-800">發展期 (Development)</h4>
+                            <span class="text-xs bg-red-100 text-red-800 px-2 py-1 rounded">一爆 - 出豆</span>
+                        </div>
+                        <p class="text-gray-600 text-sm mb-2"><strong>物理：</strong> 一爆釋放壓力，焦糖化加速。</p>
+                        <div class="pl-4 border-l-2 border-amber-500">
+                            <p class="text-amber-700 font-medium text-sm">❤️ 情緒對應：釋放與平衡</p>
+                            <p class="text-gray-500 text-xs mt-1">尋找「一爆」的安全釋放點。釋放後需快速調節 (降溫)，在熱情與穩定間找到平衡。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Col: Mindfulness Visualizer -->
+            <div class="bg-gray-900 rounded-2xl shadow-xl p-6 text-white flex flex-col items-center justify-center relative overflow-hidden">
+                <div class="absolute top-4 left-4 z-10">
+                    <h3 class="text-xl font-bold text-amber-400">🧘 咖啡香氣正念</h3>
+                    <p class="text-xs text-gray-400">模擬 Artisan 曲線監控：點擊以「穩定」您的 RoR</p>
+                </div>
+
+                <!-- Canvas for Mindfulness Animation -->
+                <div class="w-full h-[300px] flex items-center justify-center relative z-0">
+                    <canvas id="mindfulnessCanvas" width="300" height="300"></canvas>
+                </div>
+
+                <div class="text-center mt-4 z-10">
+                    <p id="focus-instruction" class="text-sm text-gray-300 animate-pulse">
+                        當黃色圓圈擴大時 (壓力升溫)，<br>點擊圓圈中心以進行「調節呼吸」。
+                    </p>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-amber-950 text-amber-100 py-8">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-xl font-bold mb-2">里歐咖啡館 Leo's Café</h2>
+            <p class="text-sm opacity-75 max-w-2xl mx-auto">
+                「享受這個『失措』與『探索』的歷程，因為所有的挫折，最終都會濃縮成一杯獨特的風味。」
+            </p>
+            <div class="mt-4 text-xs text-gray-500">
+                Created based on the workshop presentation data.
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- State Management ---
+        const state = {
+            currentPhase: 'drying',
+            chartInstance: null,
+            costChartInstance: null,
+            mindfulness: {
+                radius: 50,
+                growing: true,
+                score: 0,
+                animationId: null
+            }
+        };
+
+        // --- Data: Roast Curve ---
+        const roastData = {
+            labels: ['0:00', '1:00', '2:00', '3:00', '4:00', '5:00', '6:00', '7:00', '8:00', '9:00', '10:00', '11:00'],
+            temps: [25, 100, 130, 145, 150, 160, 175, 185, 196, 205, 210, 200], // Approximate curve
+            phases: {
+                drying: { start: 0, end: 4, label: '脫水期' },
+                maillard: { start: 4, end: 8, label: '梅納反應' },
+                development: { start: 8, end: 11, label: '發展期' }
+            }
+        };
+
+        // --- Data: Content Content ---
+        const contentData = {
+            drying: {
+                title: "第一部：習慣的蛻變 (Drying Phase)",
+                subtitle: "從拿鐵的掩蓋到黑咖啡的本質",
+                body: `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                        <div>
+                            <p class="mb-4 text-lg">
+                                過去的我，習慣用<strong>奶泡與糖</strong>來掩蓋咖啡的苦澀。那是一種舒適圈，就像我們習慣用標準答案來應對教學。
+                            </p>
+                            <p class="mb-4">
+                                當工作環境改變，好友推薦了<strong>木瓜山手烘咖啡</strong>，我才驚覺：原來咖啡不只是「苦」，還有花香、果酸與豐富的層次。
+                            </p>
+                            <div class="bg-white p-4 rounded-lg shadow-sm border-l-4 border-amber-300">
+                                <h4 class="font-bold text-amber-800 mb-1">💡 思考點</h4>
+                                <p class="text-sm text-gray-600">我們是否也常滿足於「標準答案」，而錯過了學生或生活中的「獨特風味」？</p>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-inner text-center">
+                            <div class="text-6xl mb-4 transition-transform hover:scale-110 cursor-pointer">🥛 ➔ ☕</div>
+                            <p class="font-bold text-amber-900">脫去偽裝</p>
+                            <p class="text-sm text-gray-500 mt-2">如同咖啡豆排出水分 (脫水)，我們必須先清空舊習慣，才能迎接化學變化的發生。</p>
+                        </div>
+                    </div>
+                `
+            },
+            maillard: {
+                title: "第二部：壓力與數據 (Maillard Phase)",
+                subtitle: "從手寫筆記到 Arduino 的數位革命",
+                body: `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <p class="mb-4">
+                                追求好咖啡的代價是昂貴的。每天兩杯精品豆的成本壓力 (<strong>NT$400-600/半磅</strong>)，成為了我改變的催化劑。
+                            </p>
+                            <p class="mb-4">
+                                我開始學習烘豆，從手寫紀錄到使用 <strong>Arduino + Artisan</strong>。這半年的摸索充滿了「失措」與失敗，但這正是梅納反應最劇烈、最複雜的時期。
+                            </p>
+                            <p class="text-sm text-gray-500 italic">"失敗提供了數據，失措帶來了校準。"</p>
+                        </div>
+                        <div class="chart-wrapper h-64 bg-white rounded-lg p-2">
+                            <div class="relative w-full h-full">
+                                <canvas id="costChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            development: {
+                title: "第三部：平衡與釋放 (Development Phase)",
+                subtitle: "一爆之後：情緒的調節藝術",
+                body: `
+                    <div class="space-y-4">
+                        <p class="text-lg">
+                            當豆溫達到約 196°C，會聽到「<strong>一爆</strong>」(First Crack) 的聲音。那是豆子內部壓力釋放的瞬間。
+                        </p>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                            <div class="bg-red-50 p-4 rounded-lg">
+                                <h4 class="font-bold text-red-800">🔥 升溫 (Acidity)</h4>
+                                <p class="text-xs text-gray-600 mt-1">保持熱忱與酸質</p>
+                            </div>
+                            <div class="bg-amber-50 p-4 rounded-lg">
+                                <h4 class="font-bold text-amber-800">⚖️ 平衡 (Balance)</h4>
+                                <p class="text-xs text-gray-600 mt-1">控制 RoR，尋找甜蜜點</p>
+                            </div>
+                            <div class="bg-brown-50 p-4 rounded-lg" style="background-color: #efebe9;">
+                                <h4 class="font-bold text-amber-950">🪵 醇厚 (Body)</h4>
+                                <p class="text-xs text-gray-600 mt-1">維持穩定與口感</p>
+                            </div>
+                        </div>
+                        <p class="mt-4">
+                            在高度壓力下，我將烘豆視為<strong>正念冥想</strong>。盯著曲線，嗅聞香氣，專注於當下的每一個數據跳動。這讓我在焦慮中找到了掌控感。
+                        </p>
+                        <div class="text-center mt-6">
+                            <button onclick="document.getElementById('sel-mindfulness').scrollIntoView({behavior: 'smooth'})" class="text-amber-600 font-bold hover:underline">
+                                👇 下滑體驗「咖啡香氣正念」練習
+                            </button>
+                        </div>
+                    </div>
+                `
+            }
+        };
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initRoastChart();
+            updatePhase('drying'); // Load initial content
+            initMindfulness();
+        });
+
+        // --- Logic: Roasting Chart ---
+        function initRoastChart() {
+            const ctx = document.getElementById('roastCurveChart').getContext('2d');
+            
+            // Gradient for the line
+            const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, 'rgba(139, 69, 19, 0.8)');
+            gradient.addColorStop(1, 'rgba(139, 69, 19, 0.1)');
+
+            state.chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: roastData.labels,
+                    datasets: [{
+                        label: '豆溫 (Bean Temp °C)',
+                        data: roastData.temps,
+                        borderColor: '#8b4513',
+                        backgroundColor: gradient,
+                        borderWidth: 3,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#8b4513',
+                        pointRadius: 5,
+                        pointHoverRadius: 8,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `溫度: ${context.parsed.y}°C`;
+                                },
+                                afterLabel: function(context) {
+                                    const idx = context.dataIndex;
+                                    if (idx <= 4) return "階段: 脫水期";
+                                    if (idx <= 8) return "階段: 梅納反應";
+                                    return "階段: 發展期";
+                                }
+                            }
+                        },
+                        annotation: {
+                            // Note: Chart.js annotation plugin is not loaded, simulating regions with click logic
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            min: 0,
+                            max: 230,
+                            grid: { color: 'rgba(0,0,0,0.05)' },
+                            title: { display: true, text: '溫度 (°C)' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            title: { display: true, text: '時間 (分)' }
+                        }
+                    },
+                    onClick: (e, elements) => {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            if (index <= 4) updatePhase('drying');
+                            else if (index <= 8) updatePhase('maillard');
+                            else updatePhase('development');
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Logic: Cost Chart (Loaded dynamically) ---
+        function initCostChart() {
+            const ctx = document.getElementById('costChart');
+            if (!ctx) return; // Guard clause
+
+            if (state.costChartInstance) state.costChartInstance.destroy();
+
+            state.costChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['外購精品豆', '自己烘焙'],
+                    datasets: [{
+                        label: '每半磅成本 (NT$)',
+                        data: [500, 150], // Example data
+                        backgroundColor: ['#ef4444', '#22c55e'],
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        title: { display: true, text: '成本比較：巨大的行動動力' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        // --- Logic: Phase Update & Navigation ---
+        function updatePhase(phaseId) {
+            state.currentPhase = phaseId;
+
+            // 1. Update Buttons
+            document.querySelectorAll('.phase-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-${phaseId}`).classList.add('active');
+
+            // 2. Update Content
+            const container = document.getElementById('dynamic-content');
+            const data = contentData[phaseId];
+            
+            // Simple fade out/in effect
+            container.style.opacity = '0';
+            setTimeout(() => {
+                container.innerHTML = `
+                    <h3 class="text-2xl font-bold text-amber-900 mb-2">${data.title}</h3>
+                    <h4 class="text-lg text-amber-600 mb-6 font-medium">${data.subtitle}</h4>
+                    <div class="text-gray-700 leading-relaxed space-y-4">
+                        ${data.body}
+                    </div>
+                `;
+                container.style.opacity = '1';
+
+                // Initialize specific charts for specific phases
+                if (phaseId === 'maillard') {
+                    setTimeout(initCostChart, 100);
+                }
+            }, 300);
+
+            // 3. Highlight Chart Region (Simulated by updating point colors)
+            updateChartColors(phaseId);
+        }
+
+        function updateChartColors(phaseId) {
+            if (!state.chartInstance) return;
+            
+            const colors = state.chartInstance.data.datasets[0].pointBackgroundColor;
+            const newColors = [];
+            const labels = state.chartInstance.data.labels;
+            
+            labels.forEach((_, index) => {
+                let isActive = false;
+                if (phaseId === 'drying' && index <= 4) isActive = true;
+                if (phaseId === 'maillard' && index > 4 && index <= 8) isActive = true;
+                if (phaseId === 'development' && index > 8) isActive = true;
+                
+                newColors.push(isActive ? '#d97706' : '#fff'); // Amber for active, White for inactive
+            });
+
+            state.chartInstance.data.datasets[0].pointBackgroundColor = newColors;
+            state.chartInstance.data.datasets[0].pointRadius = newColors.map(c => c === '#d97706' ? 8 : 4);
+            state.chartInstance.update();
+        }
+
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // --- Logic: Mindfulness Canvas Animation ---
+        function initMindfulness() {
+            const canvas = document.getElementById('mindfulnessCanvas');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            const centerX = width / 2;
+            const centerY = height / 2;
+
+            canvas.addEventListener('click', () => {
+                // "Calibrate" the circle -> Reset radius slightly
+                state.mindfulness.radius = Math.max(30, state.mindfulness.radius - 20);
+                state.mindfulness.growing = true;
+                showFeedback("校準成功！保持專注...", "#22c55e");
+            });
+
+            function showFeedback(text, color) {
+                const el = document.getElementById('focus-instruction');
+                const originalText = el.innerHTML;
+                el.innerHTML = `<span style="color:${color}">${text}</span>`;
+                setTimeout(() => {
+                    el.innerHTML = `當黃色圓圈擴大時 (壓力升溫)，<br>點擊圓圈中心以進行「調節呼吸」。`;
+                }, 1500);
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+
+                // Draw Background rings (Target zone)
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 80, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Logic: Expand and contract
+                if (state.mindfulness.growing) {
+                    state.mindfulness.radius += 0.3; // Rate of Rise
+                    if (state.mindfulness.radius > 100) {
+                        state.mindfulness.growing = false; // Too hot!
+                        showFeedback("溫度過高！失措警告！", "#ef4444");
+                    }
+                } else {
+                    state.mindfulness.radius -= 0.2;
+                    if (state.mindfulness.radius < 40) {
+                        state.mindfulness.growing = true;
+                    }
+                }
+
+                // Draw The "Bean" (Breathing Circle)
+                const gradient = ctx.createRadialGradient(centerX, centerY, 10, centerX, centerY, state.mindfulness.radius);
+                gradient.addColorStop(0, '#f59e0b'); // Amber 500
+                gradient.addColorStop(1, 'rgba(245, 158, 11, 0.1)');
+
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, state.mindfulness.radius, 0, Math.PI * 2);
+                ctx.fillStyle = gradient;
+                ctx.fill();
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Draw RoR Text
+                ctx.fillStyle = "white";
+                ctx.font = "14px monospace";
+                ctx.textAlign = "center";
+                ctx.fillText(`RoR: ${(state.mindfulness.growing ? '+' : '-')}${Math.abs(state.mindfulness.radius / 10).toFixed(1)}`, centerX, centerY + 5);
+
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+        }
+
+    </script>
+</body>
+</html>
